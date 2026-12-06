@@ -1,0 +1,34 @@
+{
+  "panel.title": "Daily Tasks",
+  "calendar.previousWeek": "Previous week",
+  "calendar.nextWeek": "Next week",
+  "calendar.today": "Today",
+  "search.placeholder": "Search todos…",
+  "add.placeholder": "Add a task for this day…",
+  "add.undatedPlaceholder": "Add an undated task…",
+  "add.action": "Add",
+  "stats.progress": "%1/%2 done · %3 open",
+  "action.hideDone": "Hide done",
+  "action.undated": {
+    "one": "%1 undated",
+    "other": "%1 undated"
+  },
+  "empty.title": "Nothing here",
+  "empty.body": "Add a task above.",
+  "empty.search": "No tasks match this search",
+  "footer.hints": "Ctrl+F or / search · Ctrl+N add · Alt+←/→ day · Alt+↑/↓ order · F2 rename",
+  "bar.tooltip": {
+    "one": "%1 task due",
+    "other": "%1 tasks due"
+  },
+  "bar.tooltipNone": "Daily tasks",
+  "date.heading": "dddd, d MMM yyyy",
+  "error.db": "Task database error: %1",
+  "search.hint": "Search todos…",
+  "search.open": "Search",
+  "action.move": "Move to…",
+  "move.prompt": "Move “%1” — pick a day",
+  "move.cancel": "Esc cancels",
+  "action.pin": "Pin",
+  "action.unpin": "Unpin"
+}

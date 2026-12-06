@@ -1,0 +1,6 @@
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+*.bak-*
+__pycache__/

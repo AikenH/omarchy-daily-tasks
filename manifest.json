@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "aikenhong.todo",
+  "name": "Daily Tasks",
+  "version": "1.4.0",
+  "author": "aikenhong",
+  "license": "MIT",
+  "description": "A local-first daily task list with manual ordering and span-based pinned repeats, backed by a plain SQLite file.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Daily Tasks",
+    "description": "Browse a week at a time, order tasks by priority, and pin daily repeats that extend their span until done.",
+    "category": "Productivity",
+    "aliases": [
+      "todo",
+      "tasks",
+      "todolist",
+      "daily"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "left",
+    "defaults": {
+      "dbPath": ""
+    },
+    "schema": [
+      {
+        "key": "dbPath",
+        "type": "path",
+        "label": "Database file",
+        "defaultValue": "",
+        "description": "Optional path to the SQLite database. Defaults to omarchy-todo/tasks.db under your XDG data directory."
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "panel.title": "每日待办",
+  "calendar.previousWeek": "上一周",
+  "calendar.nextWeek": "下一周",
+  "calendar.today": "今天",
+  "search.placeholder": "搜索待办…",
+  "add.placeholder": "为所选日期添加待办…",
+  "add.undatedPlaceholder": "添加无日期任务…",
+  "add.action": "添加",
+  "stats.progress": "%1/%2 已完成 · %3 未完成",
+  "action.hideDone": "隐藏已完成",
+  "action.undated": {
+    "other": "%1 项无日期"
+  },
+  "empty.title": "这里没有任务",
+  "empty.body": "在上方添加任务。",
+  "empty.search": "没有匹配的任务",
+  "footer.hints": "Ctrl+F 或 / 搜索 · Ctrl+N 添加 · Alt+←/→ 切换日期 · Alt+↑/↓ 排序 · F2 编辑",
+  "bar.tooltip": {
+    "other": "%1 项待办"
+  },
+  "bar.tooltipNone": "每日待办",
+  "date.heading": "yyyy年M月d日 dddd",
+  "error.db": "任务数据库出错：%1",
+  "search.hint": "搜索待办…",
+  "search.open": "搜索",
+  "action.move": "移到…",
+  "move.prompt": "将「%1」移到哪一天？",
+  "move.cancel": "Esc 取消",
+  "action.pin": "钉住",
+  "action.unpin": "取消钉住"
+}
