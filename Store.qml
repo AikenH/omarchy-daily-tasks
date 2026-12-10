@@ -129,6 +129,11 @@ Item {
     root.mutate(Model.swapPositionSql(first, firstPosition, second, secondPosition))
   }
 
+  function setStatus(id, status) {
+    if (!validId(id) || !Model.validStatus(status)) return
+    root.mutate(Model.setStatusSql(id, status))
+  }
+
   function setPinned(id, pinned) {
     if (!validId(id)) return
     root.mutate(Model.setPinnedSql(id, pinned === true))

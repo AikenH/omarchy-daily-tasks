@@ -7,15 +7,13 @@
   "add.placeholder": "为所选日期添加待办…",
   "add.undatedPlaceholder": "添加无日期任务…",
   "add.action": "添加",
-  "stats.progress": "%1/%2 已完成 · %3 未完成",
-  "action.hideDone": "隐藏已完成",
   "action.undated": {
     "other": "%1 项无日期"
   },
   "empty.title": "这里没有任务",
   "empty.body": "在上方添加任务。",
   "empty.search": "没有匹配的任务",
-  "footer.hints": "Ctrl+F 或 / 搜索 · Ctrl+N 添加 · Alt+←/→ 切换日期 · Alt+↑/↓ 排序 · F2 编辑",
+  "footer.hints": "Del 删除 · t/i/h/s/o/x 状态 · Alt+↑/↓ 排序",
   "bar.tooltip": {
     "other": "%1 项待办"
   },
@@ -28,5 +26,8 @@
   "move.prompt": "将「%1」移到哪一天？",
   "move.cancel": "Esc 取消",
   "action.pin": "钉住",
-  "action.unpin": "取消钉住"
+  "action.unpin": "取消钉住",
+  "action.hideDone": "隐藏已完成",
+  "stats.progress": "已完成 %1/%2 · %3 未完成",
+  "action.delete": "删除任务"
 }

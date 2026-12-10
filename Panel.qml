@@ -265,6 +265,37 @@ Panel {
     root.scrollToSelected()
   }
 
+  function statusLetter(status) {
+    if (status === "doing") return "i"
+    if (status === "hold") return "h"
+    if (status === "submitted") return "s"
+    if (status === "delegated") return "o"
+    return ""
+  }
+
+  // Distinct, theme-aware status colors: accent for doing, the theme's
+  // warning for hold, and readable blue/violet/green for the delegated,
+  // submitted, and done lanes on both dark and light backgrounds.
+  function statusColor(status) {
+    if (status === "doing") return root.accent
+    if (status === "hold") return Commons.Color.warning
+    var background = Commons.Color.popups.background
+    var lightTheme = (background.r * 0.299 + background.g * 0.587 + background.b * 0.114) > 0.5
+    var lightness = lightTheme ? 0.40 : 0.66
+    if (status === "submitted") return Qt.hsla(0.55, 0.65, lightness, 1.0)
+    if (status === "delegated") return Qt.hsla(0.78, 0.55, lightness, 1.0)
+    if (status === "done") return Qt.hsla(0.33, 0.55, lightness, 1.0)
+    return root.muted
+  }
+
+  function setStatus(task, status) {
+    if (!task || !status) return
+    var current = task.status || (task.done ? "done" : "todo")
+    var target = current === status ? "todo" : status
+    root.mutate(function() { store.setStatus(task.id, target) })
+    root.selectedId = task.id
+  }
+
   // ---- Cursor. Kept by task id so filtering, reordering, or a midnight tick
   //      does not move the selection to a different task.
   function selectedIndex() {
@@ -591,6 +622,16 @@ Panel {
       root.focusSearch()
       event.accepted = true
       return
+    }
+    var statusKeys = { t: "todo", i: "doing", h: "hold", s: "submitted", o: "delegated", x: "done" }
+    if (event.text && statusKeys[event.text]
+        && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0) {
+      var statusTask = root.selectedTask()
+      if (statusTask) {
+        root.setStatus(statusTask, statusKeys[event.text])
+        event.accepted = true
+        return
+      }
     }
     // Tab is handled here as well as on the fields: Backtab must not fall
     // through to Qt's window-level traversal and leave the panel.
@@ -966,6 +1007,10 @@ Panel {
                   moveLabel: strings.t("action.move")
                   pinLabel: modelData.pinned ? strings.t("action.unpin") : strings.t("action.pin")
                   pinned: modelData.pinned === true
+                  status: modelData.status || (modelData.done ? "done" : "todo")
+                  statusLetter: root.statusLetter(modelData.status)
+                  statusColor: root.statusColor(modelData.status)
+                  deleteLabel: strings.t("action.delete")
                   canMoveUp: {
                     var i = root.selectedIndex()
                     return i > 0 && root.visibleItems[i - 1].done === modelData.done

@@ -53,7 +53,13 @@ function sqlText(value) {
   return "'" + String(value).replace(/'/g, "''") + "'"
 }
 
-var COLUMNS = "id, title, from_date, to_date, done, pinned, carried, series_id, position, created_at, completed_at, updated_at"
+var STATUSES = ["todo", "doing", "hold", "submitted", "delegated", "done"]
+
+function validStatus(value) {
+  return STATUSES.indexOf(String(value)) !== -1
+}
+
+var COLUMNS = "id, title, from_date, to_date, done, status, pinned, carried, series_id, position, created_at, completed_at, updated_at"
 
 function selectSql() {
   return "SELECT " + COLUMNS + " FROM tasks ORDER BY done ASC, position ASC, id ASC"
@@ -90,6 +96,7 @@ function initSql(existingColumns) {
     + "from_date TEXT, "
     + "to_date TEXT, "
     + "done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)), "
+    + "status TEXT NOT NULL DEFAULT 'todo' CHECK(status IN ('todo','doing','hold','submitted','delegated','done')), "
     + "pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0, 1)), "
     + "carried INTEGER NOT NULL DEFAULT 0 CHECK(carried IN (0, 1)), "
     + "series_id INTEGER, "
@@ -113,12 +120,16 @@ function initSql(existingColumns) {
         + "ROW_NUMBER() OVER (ORDER BY done, to_date IS NULL, to_date, id) AS rn FROM tasks) s "
         + "WHERE s.id = tasks.id); "
     }
+    if (!has("status")) {
+      sql += "ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'todo'; "
+        + "UPDATE tasks SET status = 'done' WHERE done = 1; "
+    }
   }
   sql += "CREATE INDEX IF NOT EXISTS tasks_due ON tasks(done, to_date); "
     + "CREATE INDEX IF NOT EXISTS tasks_order ON tasks(done, position); "
     + "CREATE INDEX IF NOT EXISTS tasks_series ON tasks(series_id, to_date); "
     + "CREATE INDEX IF NOT EXISTS tasks_span ON tasks(from_date, to_date); "
-    + "PRAGMA user_version = 4; COMMIT; "
+    + "PRAGMA user_version = 5; COMMIT; "
     + selectSql()
   return sql
 }
@@ -133,6 +144,18 @@ function addSql(title, day) {
 function setDoneSql(id, done) {
   var now = "strftime('%Y-%m-%dT%H:%M:%SZ','now')"
   return "UPDATE tasks SET done = " + (done ? 1 : 0)
+    + ", status = " + sqlText(done ? "done" : "todo")
+    + ", completed_at = " + (done ? now : "NULL")
+    + ", updated_at = " + now
+    + " WHERE id = " + Number(id)
+}
+
+function setStatusSql(id, status) {
+  var target = validStatus(status) ? String(status) : "todo"
+  var done = target === "done"
+  var now = "strftime('%Y-%m-%dT%H:%M:%SZ','now')"
+  return "UPDATE tasks SET status = " + sqlText(target)
+    + ", done = " + (done ? 1 : 0)
     + ", completed_at = " + (done ? now : "NULL")
     + ", updated_at = " + now
     + " WHERE id = " + Number(id)
@@ -221,6 +244,7 @@ function parseTasks(raw) {
       from: isKey(row.from_date) ? row.from_date : null,
       to: isKey(row.to_date) ? row.to_date : null,
       done: Number(row.done) === 1,
+      status: validStatus(row.status) ? row.status : (Number(row.done) === 1 ? "done" : "todo"),
       pinned: Number(row.pinned) === 1,
       carried: Number(row.carried) === 1,
       seriesId: Number(row.series_id) > 0 ? Number(row.series_id) : 0,
@@ -276,9 +300,6 @@ function dayTasks(tasks, selectedDay) {
   return list
 }
 
-// Case-insensitive title search and optional completed-task hiding. The SQL
-// select already orders open work before done work, so filtering preserves
-// the database order and needs no second pass.
 function displayTasks(dayTasks, query, hideDone) {
   var source = Array.isArray(dayTasks) ? dayTasks : []
   var needle = String(query === undefined || query === null ? "" : query)

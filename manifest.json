@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "aikenhong.todo",
   "name": "Daily Tasks",
-  "version": "1.4.0",
+  "version": "1.5.2",
   "author": "aikenhong",
   "license": "MIT",
-  "description": "A local-first daily task list with manual ordering and span-based pinned repeats, backed by a plain SQLite file.",
+  "description": "A local-first daily task list with workflow statuses, manual ordering, and span-based pinned repeats.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "Daily Tasks",
-    "description": "Browse a week at a time, order tasks by priority, and pin daily repeats that extend their span until done.",
+    "description": "Browse a week at a time, set task status, order by priority, and pin daily repeats that extend their span until done.",
     "category": "Productivity",
     "aliases": [
       "todo",

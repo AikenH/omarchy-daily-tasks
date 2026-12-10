@@ -16,6 +16,14 @@ manage each day's tasks in a portable SQLite database. No Obsidian required.
   visibility without changing the completion totals or deleting tasks.
 - Enter in the add field saves to the selected day. Click a task's circle
   to toggle it or double-click its title to rename it.
+- With the list focused, set a task's status with a letter:
+  `t` not started, `i` in progress, `h` hold, `s` submitted, `o` delegated,
+  `x` done. Pressing the same letter again returns it to not started.
+  Clicking the status badge still toggles done. Each status has its own color;
+  completed tasks stay hidden until the Hide done button is toggled.
+- Every row has a trash icon on the right; click it or press `Delete` to
+  remove the selected task. Selecting a row also reveals move up/down, pin,
+  and move-to-day controls.
 - Select a task and press Alt+Up / Alt+Down (or use the arrows that appear
   in the row) to change its manual priority order. The order is stored in
   SQLite as `position`, so it survives day changes and restarts.
@@ -36,6 +44,7 @@ manage each day's tasks in a portable SQLite database. No Obsidian required.
 | Ctrl+F / Ctrl+N | focus search / add |
 | Alt+Left / Alt+Right | select the previous / next day |
 | Alt+Up / Alt+Down | move the selected task up / down in the order |
+| t / i / h / s / o / x | set not-started / in-progress / hold / submitted / delegated / done; same key again returns to not started |
 | Alt+Shift+Left / Alt+Shift+Right | select the same weekday in the previous / next week |
 | Tab / Shift+Tab | move between controls |
 | Up / Down in the list | select a task |
@@ -60,7 +69,9 @@ CREATE TABLE tasks (
   title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 500),
   from_date TEXT,           -- first pending day; NULL = undated
   to_date TEXT,             -- last pending day; advances for pinned open tasks
-  done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)),
+  done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)), -- kept in sync with status
+  status TEXT NOT NULL DEFAULT 'todo'
+    CHECK(status IN ('todo','doing','hold','submitted','delegated','done')),
   pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0, 1)),
   carried INTEGER NOT NULL DEFAULT 0 CHECK(carried IN (0, 1)), -- legacy flag, unused
   series_id INTEGER,        -- pinned lineage; NULL until pinned
@@ -75,10 +86,11 @@ CREATE INDEX tasks_span ON tasks(from_date, to_date);
 CREATE INDEX tasks_order ON tasks(done, position);
 ```
 
-Schema version: `PRAGMA user_version` (currently 4). Older databases upgrade
+Schema version: `PRAGMA user_version` (currently 5). Older databases upgrade
 automatically on first load: `due` becomes `to_date`, `from_date` and
-`position` are added, old pin copies of one series are merged into a single
-span, and positions are assigned in the previous display order. `carried` is a
+`position` and `status` are added, old pin copies of one series are merged
+into a single span, positions are assigned in the previous display order,
+and completed rows get `status = 'done'`. `carried` is a
 legacy column from the first pin design and is ignored. A non-pinned task has
 `from_date = to_date`.
 To move to another machine, use SQLite's `.backup` to create a snapshot, then

@@ -3,9 +3,9 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// One task line: check circle, title, and the actions that appear on hover or
-// while the keyboard cursor is here. Editing is owned by the panel so only one
-// line can be open at a time.
+// One task line: check circle, title, and the actions that appear while the
+// row is selected. Editing is owned by the panel so only one line can be open
+// at a time.
 Item {
   id: row
 
@@ -22,6 +22,10 @@ Item {
   property string moveLabel: ""
   property string pinLabel: ""
   property bool pinned: false
+  property string status: "todo"
+  property string statusLetter: ""
+  property string deleteLabel: "Delete"
+  property color statusColor: Commons.Color.muted
   property bool canMoveUp: false
   property bool canMoveDown: false
   // Panel-wide chords that must still work while this editor has focus.
@@ -88,16 +92,31 @@ Item {
     id: check
     width: Style.space(18)
     height: width
-    radius: width / 2
+    radius: Style.space(4)
     anchors.left: parent.left
     anchors.leftMargin: Style.space(8)
     anchors.verticalCenter: parent.verticalCenter
-    color: row.done ? Style.selectedStateColor(row.foreground, row.accent) : "transparent"
+    color: row.done ? row.statusColor : "transparent"
     border.width: Style.spacing.hairline
-    border.color: row.done ? "transparent" : Style.normalBorderFor(row.foreground, row.accent)
+    border.color: row.done
+      ? "transparent"
+      : (row.status === "todo"
+        ? Style.normalBorderFor(row.foreground, row.accent)
+        : row.statusColor)
 
     Behavior on color {
       ColorAnimation { duration: Style.duration(120) }
+    }
+
+    Text {
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      visible: !row.done && row.status !== "todo" && row.statusLetter !== ""
+      text: row.statusLetter
+      color: row.statusColor
+      font.family: row.fontFamily
+      font.pixelSize: Style.font.caption
+      font.bold: true
     }
 
     OpticalGlyph {
@@ -160,16 +179,17 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(2)
     width: visible ? implicitWidth : 0
-    // Only a selected row shows its controls. Showing them on hover put them
-    // under the cursor, which took hover away from the row, hid them again,
-    // and flickered forever.
-    visible: !row.editing && row.selected
+    // The trash stays on every row so deletion is always discoverable. The
+    // other controls appear only while the row is selected; showing them on
+    // hover put them under the cursor, which flickered forever.
+    visible: !row.editing
 
     Item {
       id: upAction
       objectName: "todoUp"
       width: Style.space(18)
       height: Style.space(22)
+      visible: row.selected
       opacity: row.canMoveUp ? 1 : 0.3
 
       OpticalGlyph {
@@ -197,6 +217,7 @@ Item {
       objectName: "todoDown"
       width: Style.space(18)
       height: Style.space(22)
+      visible: row.selected
       opacity: row.canMoveDown ? 1 : 0.3
 
       OpticalGlyph {
@@ -224,7 +245,7 @@ Item {
       objectName: "todoPin"
       width: pinText.implicitWidth + Style.space(8)
       height: Style.space(22)
-      visible: !row.done
+      visible: row.selected && !row.done
 
       Text {
         id: pinText
@@ -250,7 +271,7 @@ Item {
       objectName: "todoMove"
       width: moveText.implicitWidth + Style.space(8)
       height: Style.space(22)
-      visible: !row.done
+      visible: row.selected && !row.done
 
       Text {
         id: moveText
@@ -273,6 +294,7 @@ Item {
 
     Item {
       id: deleteButton
+      objectName: "todoDelete"
       width: Style.space(22)
       height: Style.space(22)
 
@@ -281,7 +303,7 @@ Item {
         width: Style.space(14)
         height: Style.space(14)
         paintedSize: Style.space(12)
-        text: "󰅖"
+        text: "󰆴"
         color: deleteHover.containsMouse ? row.urgent : row.muted
         fontFamily: row.fontFamily
       }
@@ -292,6 +314,11 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: row.removeRequested()
+      }
+
+      PanelToolTip {
+        visible: deleteHover.containsMouse
+        text: row.deleteLabel
       }
     }
   }
