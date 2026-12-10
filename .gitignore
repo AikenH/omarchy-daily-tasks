@@ -1,6 +1,4 @@
 *.db
-*.db-wal
-*.db-shm
-*.sqlite3
-*.bak-*
-__pycache__/
+*.db-*
+*.bak
+.DS_Store
