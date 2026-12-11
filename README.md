@@ -1,3 +1,5 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # Daily Tasks for Omarchy
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -14,7 +16,7 @@ Completed work stays out of the way until you ask for it.
 
 ## Preview
 
-![Daily Tasks panel showing demo tasks](docs/panel.png)
+<img src="docs/panel.png" width="382" alt="Daily Tasks panel showing demo tasks">
 
 *Demo data. The UI follows the shell language and the active Omarchy theme; this preview uses Simplified Chinese.*
 
