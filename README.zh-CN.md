@@ -11,7 +11,7 @@
 
 ## 预览
 
-<img src="docs/panel.png" width="382" alt="每日待办面板（演示数据）">
+<img src="docs/panel-382.png" width="382" alt="每日待办面板（演示数据）">
 
 *演示数据。界面跟随 shell 语言和当前 Omarchy 主题；此预览为简体中文。*
 

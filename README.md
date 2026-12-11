@@ -16,7 +16,7 @@ Completed work stays out of the way until you ask for it.
 
 ## Preview
 
-<img src="docs/panel.png" width="382" alt="Daily Tasks panel showing demo tasks">
+<img src="docs/panel-382.png" width="382" alt="Daily Tasks panel showing demo tasks">
 
 *Demo data. The UI follows the shell language and the active Omarchy theme; this preview uses Simplified Chinese.*
 
