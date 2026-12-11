@@ -12,6 +12,12 @@ jump to another day, write down what is next, set a workflow status, order the
 list by hand, and pin recurring work so it keeps showing up until it is done.
 Completed work stays out of the way until you ask for it.
 
+## Preview
+
+![Daily Tasks panel showing demo tasks](docs/panel.png)
+
+*Demo data. The UI follows the shell language and the active Omarchy theme; this preview uses Simplified Chinese.*
+
 ## Features
 
 - **Local SQLite storage** at `$XDG_DATA_HOME/omarchy-todo/tasks.db` by
