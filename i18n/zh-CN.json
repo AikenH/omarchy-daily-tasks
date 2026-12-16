@@ -29,5 +29,7 @@
   "action.unpin": "取消钉住",
   "action.hideDone": "隐藏已完成",
   "stats.progress": "已完成 %1/%2 · %3 未完成",
-  "action.delete": "删除任务"
+  "action.delete": "删除任务",
+  "detail.placeholder": "点击添加详情…",
+  "detail.editHint": "点击编辑"
 }

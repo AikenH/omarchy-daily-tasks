@@ -134,6 +134,11 @@ Item {
     root.mutate(Model.setStatusSql(id, status))
   }
 
+  function setDetail(id, detail) {
+    if (!validId(id)) return
+    root.mutate(Model.setDetailSql(id, Model.normalizeDetail(detail)))
+  }
+
   function setPinned(id, pinned) {
     if (!validId(id)) return
     root.mutate(Model.setPinnedSql(id, pinned === true))

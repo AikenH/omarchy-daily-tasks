@@ -20,6 +20,7 @@
 - **本地 SQLite 存储**：默认在 `$XDG_DATA_HOME/omarchy-todo/tasks.db`，`dbPath` 可以指向任意位置。
 - **周视图**：今天高亮、有未完成任务的日期带圆点、按天查看，另有“无日期”分组。
 - **工作流状态**：未开始、进行中、搁置、已提交、已委托、已完成，各自有颜色，一个按键切换。
+- **行内详情**：选中条目会在标题下方展开纯文本 detail；点击详情区域即可编辑，支持多行并保留换行。
 - **每日 pin 以跨天段保存**：pinned 任务只有一行，`to_date` 在未完成时每天推进，而不是为每天复制一条。
 - **手动优先级**：同一天内的顺序存在 SQLite 的 `position` 里。
 - **键盘优先**：添加、搜索、状态、完成、重命名、排序、移动、删除都能用键盘完成。
@@ -107,6 +108,13 @@ omarchy-shell shell rescanPlugins
 - 选中一行后，右侧还会出现上移/下移、Pin、移动到其他日期等操作。
 - 删除会移除整条任务；对 pinned 任务来说，会移除整条跨天段，而不只是当天那一行。
 
+### 详情
+
+- 选中任务后，标题下方会展开详情区域；其他行保持紧凑。没有详情的任务在选中时显示弱化的“点击添加详情…”占位。
+- 点击详情区域进入编辑。详情是纯文本，支持多行并保留换行，最多 4000 个字符。
+- 编辑时：`Enter` 插入换行；`Ctrl+Enter`、`Tab` 或点击外部保存；`Esc` 放弃修改。点其他行会先保存当前详情。
+- 详情跟随任务移动或 pin；删除任务会一并删除详情。状态字母快捷键只在列表本身聚焦时生效，因此在详情编辑器中打字不会改变任务状态。
+
 ### 排序、移动与 pin
 
 - 选中任务后按 `Alt+Up` / `Alt+Down`，或点行内的箭头，手动调整优先级。顺序保存在
@@ -133,8 +141,9 @@ omarchy-shell shell rescanPlugins
 | `Space` / `Enter` | 切换完成状态 |
 | `F2` | 重命名选中任务 |
 | `Delete` | 删除选中任务 |
-| `Tab` / `Shift+Tab` | 在控件之间移动 |
-| `Esc` | 取消重命名或移动，或关闭面板 |
+| `Ctrl+Enter` | 保存正在编辑的详情（`Enter` 换行） |
+| `Tab` / `Shift+Tab` | 在控件之间移动；保存正在编辑的详情 |
+| `Esc` | 取消重命名、详情编辑或移动，或关闭面板 |
 
 普通字符总是进入当前聚焦的输入框；状态字母只在列表本身聚焦时生效。
 
@@ -163,12 +172,13 @@ omarchy bar set aikenhong.todo dbPath '~/Documents/daily-tasks.db'
 
 ### Schema
 
-Schema 版本：`PRAGMA user_version`（当前为 **5**）。
+Schema 版本：`PRAGMA user_version`（当前为 **6**）。
 
 ```sql
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 500),
+  detail TEXT NOT NULL DEFAULT '', -- 纯文本，最多 4000 字符
   from_date TEXT,           -- 第一个待办日；NULL = 无日期
   to_date TEXT,             -- 最后一个待办日；pinned 未完成时推进
   done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)), -- 与 status 同步
@@ -191,8 +201,8 @@ CREATE INDEX tasks_order ON tasks(done, position);
 
 旧数据库会在第一次加载时自动升级：`due` 改名为 `to_date`；新增 `from_date`、
 `position` 和 `status`；旧的同系列 pin 副本合并成一条跨天段；按之前的显示顺序分配
-`position`；已完成的记录写成 `status = 'done'`。`carried` 是早期 pin 设计留下的
-旧字段，已忽略。非 pinned 任务满足 `from_date = to_date`。
+`position`；已完成的记录写成 `status = 'done'`；并新增默认为空字符串的 `detail`。
+`carried` 是早期 pin 设计留下的旧字段，已忽略。非 pinned 任务满足 `from_date = to_date`。
 
 ### 备份与迁移
 
@@ -260,7 +270,7 @@ QML 错误。
 | `Panel.qml` | 顶栏徽标、KeyboardPanel、周视图、焦点/按键处理、面板 IPC |
 | `Store.qml` | sqlite3 进程串行化、schema 启动、写入、跨实例刷新 |
 | `Model.js` | SQL 构造、日期键、跨天段和任务解析 |
-| `TaskRow.qml` | 单条任务行、内联编辑、状态徽标、行操作 |
+| `TaskRow.qml` | 单条任务行、标题/详情内联编辑、状态徽标、行操作 |
 | `WeekStrip.qml` | 周日历、圆点、箭头、今天/搜索按钮 |
 | `i18n/en.json`、`i18n/zh-CN.json` | 扁平翻译目录 |
 

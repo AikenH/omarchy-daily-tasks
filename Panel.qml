@@ -32,10 +32,14 @@ Panel {
   property int movingId: 0
   property int selectedId: 0
   property int editingId: 0
-  // Mirrored from the open inline editor so panel shortcuts can stand aside
+  property int detailEditingId: 0
+  property string detailDraft: ""
+  // Mirrored from the open inline editors so panel shortcuts can stand aside
   // while an input method is composing.
   property bool editorComposing: false
   property bool editorFocused: false
+  property bool detailComposing: false
+  property bool detailFocused: false
 
   readonly property string todayKey: Model.todayKey(root.now)
   readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
@@ -118,7 +122,7 @@ Panel {
     root.now = new Date()
     root.selectedDay = root.todayKey
     root.showUndated = false
-    root.endEditing()
+    root.endEditing(false)
     root.searching = false
     root.movingId = 0
     root.selectedId = 0
@@ -130,7 +134,7 @@ Panel {
   }
 
   function close() {
-    root.endEditing()
+    root.endEditing(false)
     root.searching = false
     root.movingId = 0
     root.controller.hide()
@@ -310,6 +314,9 @@ Panel {
       for (var i = 0; i < store.tasks.length; i++) if (store.tasks[i].id === root.editingId) found = true
       if (!found) root.endEditing()
     }
+    if (root.detailEditingId > 0) {
+      if (!root.taskById(root.detailEditingId) || root.selectedIndex() < 0) root.clearDetailEditing()
+    }
     // No cursor by default: a row is only marked once the user moves the
     // list selection. A vanished or filtered-out row clears it.
     if (root.movingId > 0) {
@@ -384,6 +391,7 @@ Panel {
     var task = root.selectedTask()
     if (!task) return
     if (root.editingId === task.id) root.endEditing()
+    if (root.detailEditingId === task.id) root.clearDetailEditing()
     root.mutate(function() { store.remove(task.id) })
   }
 
@@ -436,15 +444,18 @@ Panel {
   }
 
   // A view switch or filter rebuilds the delegates, so an inline editor must
-  // close before that happens. Focus returns to the list only when the editor
-  // itself had it; a search/add field keeps focus.
-  function endEditing() {
+  // close before that happens. Detail edits are committed; title edits keep
+  // their existing cancel-on-blur behavior. Focus returns to the list only
+  // when the editor itself had it; a search/add field keeps focus.
+  function endEditing(restoreFocus) {
+    if (root.detailEditingId > 0) root.finishDetailEdit(restoreFocus !== false, root.detailDraft)
     if (root.editingId === 0) return
     var editorHadFocus = root.editorFocused
+    var shouldRestore = restoreFocus !== false
     root.editingId = 0
     root.editorComposing = false
     root.editorFocused = false
-    if (editorHadFocus && !searchField.activeFocus && !addField.activeFocus) listFocus.forceActiveFocus()
+    if (shouldRestore && editorHadFocus && !searchField.activeFocus && !addField.activeFocus) listFocus.forceActiveFocus()
   }
 
   // ---- Editing one title at a time.
@@ -479,11 +490,77 @@ Panel {
     listFocus.forceActiveFocus()
   }
 
+  // ---- Detail editing. The panel holds the draft and the edited task id; the
+  //      row only owns the visible TextEdit. Clicking the detail block starts
+  //      an edit, Ctrl+Enter/Tab/click-outside commits, Esc cancels.
+  function clearDetailEditing() {
+    root.detailEditingId = 0
+    root.detailDraft = ""
+    root.detailComposing = false
+    root.detailFocused = false
+  }
+
+  function finishDetailEdit(restoreFocus, text) {
+    if (root.detailEditingId === 0) return
+    var task = root.taskById(root.detailEditingId)
+    var normalized = Model.normalizeDetail(text === undefined ? root.detailDraft : text)
+    var wasFocused = root.detailFocused
+    root.clearDetailEditing()
+    if (task && normalized !== String(task.detail || "")) {
+      root.mutate(function() { store.setDetail(task.id, normalized) })
+    }
+    if (restoreFocus !== false && wasFocused && !searchField.activeFocus && !addField.activeFocus) {
+      Qt.callLater(function() {
+        if (root.detailEditingId === 0 && root.editingId === 0) listFocus.forceActiveFocus()
+      })
+    }
+  }
+
+  function startDetailEdit(task) {
+    if (!task) return
+    root.cancelMove()
+    root.endEditing()
+    root.selectedId = task.id
+    root.detailDraft = String(task.detail || "")
+    root.detailComposing = false
+    root.detailFocused = false
+    root.detailEditingId = task.id
+    root.scrollToSelected()
+    Qt.callLater(root.scrollToSelected)
+  }
+
+  function cancelDetailEdit() {
+    if (root.detailEditingId === 0) return
+    root.clearDetailEditing()
+    listFocus.forceActiveFocus()
+  }
+
+  function noteDetailText(taskId, text) {
+    if (root.detailEditingId === taskId) {
+      root.detailDraft = String(text === undefined || text === null ? "" : text)
+    }
+  }
+
+  function noteDetailComposing(taskId, composing) {
+    if (root.detailEditingId === taskId) root.detailComposing = composing
+  }
+
+  function noteDetailFocused(taskId, focused) {
+    if (root.detailEditingId !== taskId) return
+    if (focused) {
+      root.detailFocused = true
+      return
+    }
+    root.detailFocused = false
+    root.finishDetailEdit(false, root.detailDraft)
+  }
+
   // ---- Focus and keys. Only panel chords are intercepted; ordinary text,
   //      including slash, space, j/k/t/m/e/x/d, reaches whichever field has
   //      focus. Bare characters are never commands.
   function textComposing() {
     if (root.editorComposing) return true
+    if (root.detailComposing) return true
     if (searchField.activeFocus && searchField.inputMethodComposing) return true
     if (addField.activeFocus && addField.inputMethodComposing) return true
     return false
@@ -528,7 +605,7 @@ Panel {
         event.accepted = true
         return true
       }
-      if (root.editingId > 0) {
+      if (root.editingId > 0 || root.detailEditingId > 0) {
         // The editor commits on Tab; if composition blocked that, stay put.
         event.accepted = true
         return true
@@ -595,12 +672,40 @@ Panel {
     return false
   }
 
+  // Detail is multi-line: Enter inserts a newline, Ctrl+Enter or Tab saves,
+  // Esc cancels. Panel chords still work while the editor has focus.
+  function handleDetailEditorKey(event) {
+    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+      if (root.textComposing()) {
+        event.accepted = true
+        return true
+      }
+      root.finishDetailEdit(true, root.detailDraft)
+      event.accepted = true
+      return true
+    }
+    if (root.handlePanelChord(event)) return true
+    if (root.textComposing()) return false
+    var ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+    var alt = (event.modifiers & Qt.AltModifier) !== 0
+    var meta = (event.modifiers & Qt.MetaModifier) !== 0
+    if (ctrl && !alt && !meta && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+      root.finishDetailEdit(true, root.detailDraft)
+      return true
+    }
+    if (event.key === Qt.Key_Escape) {
+      root.cancelDetailEdit()
+      return true
+    }
+    return false
+  }
+
   // Keys that reach the panel's own scope (list, buttons, empty space).
   function handleKey(event) {
     if (root.handlePanelChord(event)) return
     if (root.textComposing()) return
     if (event.key === Qt.Key_Escape) {
-      if (root.editingId > 0) return
+      if (root.editingId > 0 || root.detailEditingId > 0) return
       if (root.movingId > 0) {
         root.cancelMove()
         event.accepted = true
@@ -998,6 +1103,7 @@ Panel {
                   task: modelData
                   selected: root.selectedId === modelData.id
                   editing: root.editingId === modelData.id
+                  detailEditing: root.detailEditingId === modelData.id
                   focusCue: listFocus.activeFocus
                   foreground: root.foreground
                   accent: root.accent
@@ -1011,6 +1117,8 @@ Panel {
                   statusLetter: root.statusLetter(modelData.status)
                   statusColor: root.statusColor(modelData.status)
                   deleteLabel: strings.t("action.delete")
+                  detailPlaceholder: strings.t("detail.placeholder")
+                  detailEditHint: strings.t("detail.editHint")
                   canMoveUp: {
                     var i = root.selectedIndex()
                     return i > 0 && root.visibleItems[i - 1].done === modelData.done
@@ -1021,6 +1129,7 @@ Panel {
                       && root.visibleItems[i + 1].done === modelData.done
                   }
                   keyHandler: root.handleEditorKey
+                  detailKeyHandler: root.handleDetailEditorKey
 
                   onSelectRequested: {
                     root.endEditing()
@@ -1030,7 +1139,10 @@ Panel {
                   }
                   onToggleRequested: root.mutate(function() { store.setDone(modelData.id, !modelData.done) })
                   onEditRequested: root.startEdit(modelData)
-                  onRemoveRequested: root.mutate(function() { store.remove(modelData.id) })
+                  onRemoveRequested: {
+                    if (root.detailEditingId === modelData.id) root.clearDetailEditing()
+                    root.mutate(function() { store.remove(modelData.id) })
+                  }
                   onMoveRequested: root.startMove(modelData)
                   onPinRequested: root.togglePin(modelData)
                   onMoveUpRequested: root.moveTask(modelData, -1)
@@ -1039,6 +1151,12 @@ Panel {
                   onCancelEdit: root.cancelEdit()
                   onComposingChanged: root.noteEditorComposing(modelData.id, composing)
                   onEditorFocusedChanged: root.noteEditorFocused(modelData.id, editorFocused)
+                  onDetailEditRequested: root.startDetailEdit(modelData)
+                  onDetailTextEdited: function(text) { root.noteDetailText(modelData.id, text) }
+                  onCommitDetailEdit: function(text) { root.finishDetailEdit(true, text) }
+                  onCancelDetailEdit: root.cancelDetailEdit()
+                  onDetailComposingChanged: root.noteDetailComposing(modelData.id, detailComposing)
+                  onDetailFocusedChanged: root.noteDetailFocused(modelData.id, detailFocused)
                 }
               }
 

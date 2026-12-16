@@ -46,6 +46,15 @@ function normalizeTitle(value) {
   return text
 }
 
+// Detail keeps line breaks and indentation; only line endings are normalized
+// and trailing whitespace is dropped. Capped so a paste cannot bloat a row.
+function normalizeDetail(value) {
+  var text = String(value === undefined || value === null ? "" : value)
+    .replace(/\r\n?/g, "\n")
+  if (text.length > 4000) text = text.slice(0, 4000)
+  return text.replace(/\s+$/, "")
+}
+
 // SQLite string literal. Only the title is ever free text; ids are coerced
 // to integers and dates are checked against the key pattern before reaching
 // a builder, so the whole batch stays a single fixed-shape argv string.
@@ -59,7 +68,7 @@ function validStatus(value) {
   return STATUSES.indexOf(String(value)) !== -1
 }
 
-var COLUMNS = "id, title, from_date, to_date, done, status, pinned, carried, series_id, position, created_at, completed_at, updated_at"
+var COLUMNS = "id, title, detail, from_date, to_date, done, status, pinned, carried, series_id, position, created_at, completed_at, updated_at"
 
 function selectSql() {
   return "SELECT " + COLUMNS + " FROM tasks ORDER BY done ASC, position ASC, id ASC"
@@ -93,6 +102,7 @@ function initSql(existingColumns) {
     + "CREATE TABLE IF NOT EXISTS tasks ("
     + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
     + "title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 500), "
+    + "detail TEXT NOT NULL DEFAULT '', "
     + "from_date TEXT, "
     + "to_date TEXT, "
     + "done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)), "
@@ -124,12 +134,15 @@ function initSql(existingColumns) {
       sql += "ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'todo'; "
         + "UPDATE tasks SET status = 'done' WHERE done = 1; "
     }
+    if (!has("detail")) {
+      sql += "ALTER TABLE tasks ADD COLUMN detail TEXT NOT NULL DEFAULT ''; "
+    }
   }
   sql += "CREATE INDEX IF NOT EXISTS tasks_due ON tasks(done, to_date); "
     + "CREATE INDEX IF NOT EXISTS tasks_order ON tasks(done, position); "
     + "CREATE INDEX IF NOT EXISTS tasks_series ON tasks(series_id, to_date); "
     + "CREATE INDEX IF NOT EXISTS tasks_span ON tasks(from_date, to_date); "
-    + "PRAGMA user_version = 5; COMMIT; "
+    + "PRAGMA user_version = 6; COMMIT; "
     + selectSql()
   return sql
 }
@@ -171,6 +184,12 @@ function setDaySql(id, day) {
 
 function renameSql(id, title) {
   return "UPDATE tasks SET title = " + sqlText(title)
+    + ", updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
+    + " WHERE id = " + Number(id)
+}
+
+function setDetailSql(id, detail) {
+  return "UPDATE tasks SET detail = " + sqlText(normalizeDetail(detail))
     + ", updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
     + " WHERE id = " + Number(id)
 }
@@ -241,6 +260,7 @@ function parseTasks(raw) {
     tasks.push({
       id: id,
       title: title,
+      detail: typeof row.detail === "string" ? normalizeDetail(row.detail) : "",
       from: isKey(row.from_date) ? row.from_date : null,
       to: isKey(row.to_date) ? row.to_date : null,
       done: Number(row.done) === 1,

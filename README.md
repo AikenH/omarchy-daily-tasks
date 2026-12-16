@@ -28,6 +28,8 @@ Completed work stays out of the way until you ask for it.
   Undated bucket.
 - **Workflow statuses**: not started, in progress, hold, submitted, delegated,
   and done, each with its own color and a one-key toggle.
+- **Inline task details**: selecting a row expands its plain-text detail below
+  the title; click the detail area to edit, with multi-line support.
 - **Daily pinning as a span**: a pinned task is one row whose `to_date` advances
   until the task is completed, instead of creating a duplicate for every day.
 - **Manual priority order** within a day, stored in SQLite.
@@ -135,6 +137,20 @@ status means `done = 0`.
 - Delete the whole task with the trash icon; for a pinned task this removes
   its entire span, not just the selected day.
 
+### Details
+
+- Selecting a task expands its detail block below the title; other rows stay
+  compact. A task without a detail shows a muted “Click to add details…”
+  placeholder while selected.
+- Click the detail block to edit it. The editor is plain text, supports
+  multiple lines, and preserves line breaks. Details are capped at 4000
+  characters.
+- While editing: `Enter` inserts a newline; `Ctrl+Enter`, `Tab`, or clicking
+  outside saves; `Esc` discards the edit. Clicking another row saves first.
+- The detail follows the task when it moves or is pinned; deleting the task
+  deletes its detail. Status letter shortcuts apply only when the list itself
+  has focus, so typing in the detail editor never changes the task status.
+
 ### Order, move, and pin
 
 - Select a task and press `Alt+Up` / `Alt+Down`, or use the arrows in the row,
@@ -165,8 +181,9 @@ status means `done = 0`.
 | `Space` / `Enter` | toggle completion |
 | `F2` | rename the selected task |
 | `Delete` | delete the selected task |
-| `Tab` / `Shift+Tab` | move between controls |
-| `Esc` | cancel renaming or a move, or close the panel |
+| `Ctrl+Enter` | save an open detail edit (`Enter` inserts a newline) |
+| `Tab` / `Shift+Tab` | move between controls; saves an open detail edit |
+| `Esc` | cancel renaming, a detail edit, or a move, or close the panel |
 
 Ordinary characters always go to the focused text field; the status letters
 apply only while the list itself has focus.
@@ -198,12 +215,13 @@ proprietary format or Obsidian vault is involved.
 
 ### Schema
 
-Schema version: `PRAGMA user_version` (currently **5**).
+Schema version: `PRAGMA user_version` (currently **6**).
 
 ```sql
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 500),
+  detail TEXT NOT NULL DEFAULT '', -- plain text, up to 4000 characters
   from_date TEXT,           -- first pending day; NULL = undated
   to_date TEXT,             -- last pending day; advances for pinned open tasks
   done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)), -- kept in sync with status
@@ -227,9 +245,9 @@ CREATE INDEX tasks_order ON tasks(done, position);
 Older databases upgrade automatically on first load: `due` becomes `to_date`;
 `from_date`, `position`, and `status` are added; old pin copies of one series
 are merged into a span; positions are assigned in the previous display order;
-and completed rows become `status = 'done'`. `carried` is a legacy column
-from the first pin design and is ignored. A non-pinned task has
-`from_date = to_date`.
+completed rows become `status = 'done'`; and `detail` is added with an empty
+default. `carried` is a legacy column from the first pin design and is
+ignored. A non-pinned task has `from_date = to_date`.
 
 ### Backup and moving
 
@@ -301,7 +319,7 @@ Repository layout:
 | `Panel.qml` | Bar badge, KeyboardPanel, week view, focus/key handling, panel IPC |
 | `Store.qml` | sqlite3 process serialization, schema boot, mutations, peer refresh |
 | `Model.js` | SQL builders, date keys, span and task parsing |
-| `TaskRow.qml` | One task row, inline editor, status badge, row actions |
+| `TaskRow.qml` | One task row, inline title/detail editors, status badge, row actions |
 | `WeekStrip.qml` | Week calendar, dots, arrows, today/search buttons |
 | `i18n/en.json`, `i18n/zh-CN.json` | Flat translation catalogs |
 

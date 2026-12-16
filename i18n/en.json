@@ -31,5 +31,7 @@
   "action.unpin": "Unpin",
   "action.hideDone": "Hide done",
   "stats.progress": "%1/%2 done · %3 open",
-  "action.delete": "Delete task"
+  "action.delete": "Delete task",
+  "detail.placeholder": "Click to add details…",
+  "detail.editHint": "Click to edit"
 }
