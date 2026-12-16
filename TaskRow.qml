@@ -415,33 +415,39 @@ Item {
       visible: row.detailVisible
       height: visible
         ? (row.detailEditing
-          ? detailEditorBox.height + Style.space(8)
-          : detailDisplayBox.height + Style.space(8))
+          ? detailEditorRow.height + Style.space(8)
+          : detailDisplayRow.height + Style.space(8))
         : 0
 
-      Rectangle {
-        id: detailDisplayBox
+      Item {
+        id: detailDisplayRow
         objectName: "todoDetail"
         visible: row.detailVisible && !row.detailEditing
         anchors.left: parent.left
         anchors.leftMargin: Style.space(36)
         anchors.right: parent.right
         anchors.rightMargin: Style.space(8)
-        height: detailDisplayContent.implicitHeight + Style.space(14)
-        radius: Style.cornerRadius
-        color: Util.alpha(row.accent, Style.hoverFillAlpha)
-        border.width: Style.spacing.hairline
-        border.color: Util.alpha(row.foreground, 0.18)
+        height: Math.max(detailGuide.implicitHeight, detailDisplayContent.implicitHeight)
+
+        Text {
+          id: detailGuide
+          width: Style.space(10)
+          anchors.left: parent.left
+          anchors.top: parent.top
+          textFormat: Text.PlainText
+          text: ">"
+          color: Util.alpha(row.foreground, 0.55)
+          font.family: row.fontFamily
+          font.pixelSize: Style.font.caption
+        }
 
         Column {
           id: detailDisplayContent
-          anchors.left: parent.left
+          anchors.left: detailGuide.right
+          anchors.leftMargin: Style.space(6)
           anchors.right: parent.right
           anchors.top: parent.top
-          anchors.leftMargin: Style.space(8)
-          anchors.rightMargin: Style.space(8)
-          anchors.topMargin: Style.space(7)
-          spacing: Style.space(4)
+          spacing: Style.space(2)
 
           Text {
             id: detailValueText
@@ -454,7 +460,7 @@ Item {
             elide: Text.ElideRight
             color: row.foreground
             font.family: row.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.caption
           }
 
           Text {
@@ -464,9 +470,9 @@ Item {
             textFormat: Text.PlainText
             text: row.detailPlaceholder
             elide: Text.ElideRight
-            color: Util.alpha(row.foreground, 0.65)
+            color: Util.alpha(row.foreground, 0.6)
             font.family: row.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.caption
           }
 
           Text {
@@ -476,7 +482,7 @@ Item {
             textFormat: Text.PlainText
             text: row.detailEditHint
             horizontalAlignment: Text.AlignRight
-            color: Util.alpha(row.foreground, 0.55)
+            color: Util.alpha(row.foreground, 0.45)
             font.family: row.fontFamily
             font.pixelSize: Style.font.caption
           }
@@ -489,23 +495,34 @@ Item {
         }
       }
 
-      Rectangle {
-        id: detailEditorBox
+      Item {
+        id: detailEditorRow
         visible: row.detailVisible && row.detailEditing
         anchors.left: parent.left
         anchors.leftMargin: Style.space(36)
         anchors.right: parent.right
         anchors.rightMargin: Style.space(8)
-        height: Math.min(Math.max(detailEdit.height, Style.space(22)), Style.space(132)) + Style.space(16)
-        radius: Style.cornerRadius
-        color: "transparent"
-        border.width: Math.max(1, Style.normalBorderWidth)
-        border.color: row.accent
+        height: Math.min(Math.max(detailEdit.height, Style.space(20)), Style.space(132))
+
+        Text {
+          id: detailEditorGuide
+          width: Style.space(10)
+          anchors.left: parent.left
+          anchors.top: parent.top
+          textFormat: Text.PlainText
+          text: ">"
+          color: row.accent
+          font.family: row.fontFamily
+          font.pixelSize: Style.font.caption
+        }
 
         Flickable {
           id: detailScroll
-          anchors.fill: parent
-          anchors.margins: Style.space(8)
+          anchors.left: detailEditorGuide.right
+          anchors.leftMargin: Style.space(6)
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
           contentWidth: width
           contentHeight: detailEdit.height
           clip: true
@@ -526,7 +543,7 @@ Item {
             selectionColor: Util.alpha(row.accent, 0.35)
             selectedTextColor: row.foreground
             font.family: row.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.caption
 
             onVisibleChanged: {
               if (!visible) return

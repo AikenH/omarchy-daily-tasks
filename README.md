@@ -16,7 +16,7 @@ Completed work stays out of the way until you ask for it.
 
 ## Preview
 
-<img src="docs/panel-382.png" width="382" alt="Daily Tasks panel showing demo tasks">
+<img src="docs/panel-380.png" width="380" alt="Daily Tasks panel showing demo tasks">
 
 *Demo data. The UI follows the shell language and the active Omarchy theme; this preview uses Simplified Chinese.*
 
@@ -139,12 +139,12 @@ status means `done = 0`.
 
 ### Details
 
-- Selecting a task expands its detail block below the title; other rows stay
-  compact. A task without a detail shows a muted “Click to add details…”
-  placeholder while selected.
-- Click the detail block to edit it. The editor is plain text, supports
-  multiple lines, and preserves line breaks. Details are capped at 4000
-  characters.
+- Selecting a task expands its detail as a compact indented note below the
+  title, led by `>`; other rows stay compact. A task without a detail shows a
+  muted “Click to add details…” placeholder while selected.
+- Click the detail note to edit it. The editor is borderless, uses a smaller
+  caption font, supports multiple lines, and preserves line breaks. Details are
+  capped at 4000 characters.
 - While editing: `Enter` inserts a newline; `Ctrl+Enter`, `Tab`, or clicking
   outside saves; `Esc` discards the edit. Clicking another row saves first.
 - The detail follows the task when it moves or is pinned; deleting the task
