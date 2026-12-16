@@ -438,7 +438,7 @@ Item {
           text: ">"
           color: Util.alpha(row.foreground, 0.55)
           font.family: row.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
         }
 
         Column {
@@ -460,7 +460,7 @@ Item {
             elide: Text.ElideRight
             color: row.foreground
             font.family: row.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
           }
 
           Text {
@@ -472,7 +472,7 @@ Item {
             elide: Text.ElideRight
             color: Util.alpha(row.foreground, 0.6)
             font.family: row.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
           }
 
           Text {
@@ -513,7 +513,7 @@ Item {
           text: ">"
           color: row.accent
           font.family: row.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
         }
 
         Flickable {
@@ -543,7 +543,7 @@ Item {
             selectionColor: Util.alpha(row.accent, 0.35)
             selectedTextColor: row.foreground
             font.family: row.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
 
             onVisibleChanged: {
               if (!visible) return

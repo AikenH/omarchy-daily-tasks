@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "aikenhong.todo",
   "name": "Daily Tasks",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "author": "aikenhong",
   "license": "MIT",
   "description": "A local-first daily task list with workflow statuses, inline task details, manual ordering, and span-based pinned repeats.",
